@@ -1,0 +1,30 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ['v*', '[0-9]*']
+  pull_request:
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive
+        run: |
+          set -eu
+          V=$(sed -n 's/^version *= *\([0-9]*\).*/\1/p' mod/WAFL_DarkLegacyAIPatch/mod_info.lua | head -1)
+          SHORT=$(git rev-parse --short=7 HEAD)
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then NAME="WAFL_DarkLegacyAIPatch_v${V}"
+          else NAME="WAFL_DarkLegacyAIPatch_v${V}-SNAPSHOT.$(date -u +%Y%m%d)+${SHORT}"; fi
+          mkdir -p dist
+          (cd mod && zip -qr "../dist/${NAME}.zip" WAFL_DarkLegacyAIPatch)
+          echo "NAME=${NAME}" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: dist/*.zip
+      - name: Release (tag)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
