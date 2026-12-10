@@ -18,6 +18,9 @@ jobs:
       - name: Chargement du mod sous Lua 5.0 (celui du jeu)
         run: tools/check_lua50.sh
 
+      - name: ACU order trace hook (Lua 5.0)
+        run: .cache/lua50/lua50 tools/test_order_trace.lua
+
       - name: Archive
         run: |
           set -eu

@@ -3,6 +3,7 @@
 # Changelog
 
 ## v10 (not frozen)
+- Diagnostic: `AcuOrderTrace` (M28Config.lua, on) wraps the M28Orders `IssueTracked*` functions and records, for ACUs only, which M28 function (file:line, description) issued each order in `oUnit.WAFL_OrderLog`. LLM Commander adds it to its `acu_cmd` trace. No decision changed. Motivation: ACUs alternate overcharge and move-to-base orders every ~2 s, also without LLM Commander (games 28248271, 28248547).
 - SNAPSHOT 20261207: DLAI AIs build [WAFL] research stations (StationBuild/StationMax… in M28Config.lua); a free M28 engineer receives the order via M28Orders.IssueTrackedBuild + refbSpecialMicroActive. Not tested in game.
 - Conditional mex gifts, allied signal refused < 1:4, LLM Commander levers (WAFL_ACUPushUntil, WAFL_EcoUntil).
 - Detailed history before the import: see the Mods FAF project's ETAT.md (internal).

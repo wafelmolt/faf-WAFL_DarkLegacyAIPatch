@@ -27,6 +27,7 @@ DLAIPatchCfg = {
     AcuHpFirstSeconds    = 1200,  -- avant 20 min, les ameliorations de PV/bouclier/regeneration faisables
                                   -- passent en tete de la liste d'upgrades de l'ACU
     AcuPushMinUpgrades   = 1,     -- ... et seuil d'upgrades avant de pousser
+    AcuOrderTrace        = true,  -- diagnostic: journal of the M28 orders given to ACUs (hook AI/M28Orders.lua)
     AcuNoSuicide         = true,  -- v4 : jamais de charge-suicide sur un ACU ennemi
                                   -- (l'explosion tue aussi les ACU allies proches)
 
