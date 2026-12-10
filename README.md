@@ -1,19 +1,21 @@
+[Français](README.fr.md)
+
 # [WAFL] DarkLegacyAI Coop Patch
 
-Patch de DarkLegacyAI (M28) pour la coop FAF, par Wafèlmolt : hooks, le mod d'origine n'est pas modifié.
+Patch for DarkLegacyAI (M28) for FAF co-op, by Wafèlmolt: hooks only, the original mod is not modified.
 
-- combat M28 rallumé, ACU plus prudents, upgrades d'ACU compatibles ResearchMode
-- bonus de recherche IA (option de lobby, désactivé par défaut)
-- don d'extracteurs et d'hydros aux coéquipiers humains (conversion de faction)
-- construction de stations de recherche [WAFL] par les IA
-- leviers `acu` / `eco` pour LLM Commander
+- M28 combat re-enabled, more cautious ACUs, ACU upgrades compatible with ResearchMode
+- AI research bonus (lobby option, off by default)
+- gifting of mass extractors and hydros to human teammates (faction conversion)
+- construction of [WAFL] research stations by the AIs
+- `acu` / `eco` levers for LLM Commander
 
-Source : `mod/WAFL_DarkLegacyAIPatch/` (installer ce dossier dans `mods/`). Réglages : `hook/mods/DarkLegacyAI/lua/M28Config.lua`.
-Version : `version` de `mod_info.lua`. Les archives non validées sont `vN-SNAPSHOT.aaaammjj+SHA` (CI : artefact du run).
-
-## License
-CC BY-NC-SA 4.0, see `LICENSE`: this patch targets DarkLegacyAI (CC BY-NC-SA 4.0), so it is not MIT. Copyright (c) 2026 Wafèlmolt.
+Source: `mod/WAFL_DarkLegacyAIPatch/` (install this folder in `mods/`). Settings: `hook/mods/DarkLegacyAI/lua/M28Config.lua`.
+Version: `version` in `mod_info.lua`. Unvalidated archives are `vN-SNAPSHOT.yyyymmdd+SHA` (CI: run artifact).
 
 ## Credits
 - **Dark Legacy** and **Research Mode**: by lllDarkSidelll (DarkSide), original author; used with their permission, with attribution.
 - **DarkLegacyAI (DLAI)**: DarkSide's fork of GongAI / M28AI (CC BY-NC-SA 4.0); credit goes to the authors of GongAI and M28AI as well.
+
+## License
+CC BY-NC-SA 4.0, see `LICENSE`: this patch targets DarkLegacyAI (CC BY-NC-SA 4.0), so it is not MIT. Copyright (c) 2026 Wafèlmolt.
