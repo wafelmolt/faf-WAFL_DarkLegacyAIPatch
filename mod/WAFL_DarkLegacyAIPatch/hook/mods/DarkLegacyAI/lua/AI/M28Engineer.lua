@@ -4,7 +4,7 @@
 -- Hook de /mods/DarkLegacyAI/lua/AI/M28Engineer.lua : don d'extracteurs et de
 -- centrales hydro aux coequipiers humains, par conversion de faction.
 --
--- Demande de Thibaud (03/12) : les humains prennent la carte moins vite, et
+-- Demande de Wafèlmolt (03/12) : les humains prennent la carte moins vite, et
 -- l'IA alliee finit avec la majorite des extracteurs et hydros.
 --
 -- Version 1 (liberation + reservation de l'emplacement) abandonnee apres la
@@ -19,7 +19,7 @@
 -- vraiment de masse (stock < ShareNeedStoredMax et revenu < ShareNeedIncomeRatio
 -- x celui du donneur). Sans historique (1re passe) : pas de don.
 --
--- Version 2 (validee par Thibaud) : conversion directe. Toutes les
+-- Version 2 (validee par Wafèlmolt) : conversion directe. Toutes les
 -- ShareInterval secondes (option de lobby DLAIP_MexShare), pour chaque equipe
 -- qui a des humains et des IA DarkLegacy :
 --   * on compte les extracteurs (puis les hydros) termines de chaque membre ;
