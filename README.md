@@ -13,3 +13,7 @@ Version : `version` de `mod_info.lua`. Les archives non validées sont `vN-SNAPS
 
 ## License
 CC BY-NC-SA 4.0, see `LICENSE`: this patch targets DarkLegacyAI (CC BY-NC-SA 4.0), so it is not MIT. Copyright (c) 2026 Wafèlmolt.
+
+## Credits
+- **Dark Legacy** and **Research Mode**: by lllDarkSidelll (DarkSide), original author; used with their permission, with attribution.
+- **DarkLegacyAI (DLAI)**: DarkSide's fork of GongAI / M28AI (CC BY-NC-SA 4.0); credit goes to the authors of GongAI and M28AI as well.
