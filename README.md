@@ -10,3 +10,6 @@ Patch de DarkLegacyAI (M28) pour la coop FAF, par Wafèlmolt : hooks, le mod d'o
 
 Source : `mod/WAFL_DarkLegacyAIPatch/` (installer ce dossier dans `mods/`). Réglages : `hook/mods/DarkLegacyAI/lua/M28Config.lua`.
 Version : `version` de `mod_info.lua`. Les archives non validées sont `vN-SNAPSHOT.aaaammjj+SHA` (CI : artefact du run).
+
+## License
+CC BY-NC-SA 4.0, see `LICENSE`: this patch targets DarkLegacyAI (CC BY-NC-SA 4.0), so it is not MIT. Copyright (c) 2026 Wafèlmolt.
