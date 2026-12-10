@@ -6,7 +6,7 @@
 --   DLAIP_AiRpTarget : enemies / allies / all
 --
 -- ResearchMode donne a chaque armee masse/s x coefficient RM (option
--- RSR_RpIncomePct, 60 % dans les reglages de Thibaud) en RP par seconde.
+-- RSR_RpIncomePct, 60 % dans les reglages de Wafèlmolt) en RP par seconde.
 -- Le bonus ajoute ce meme revenu x pourcentage, toutes les 30 s, via
 -- l'API publique RSR_Control.GrantCurrency.
 --------------------------------------------------------------------------------
