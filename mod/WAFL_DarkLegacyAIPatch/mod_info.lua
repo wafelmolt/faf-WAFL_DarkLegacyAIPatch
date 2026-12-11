@@ -1,6 +1,6 @@
 name = "[WAFL] DarkLegacyAI Coop Patch"
-uid = "3ccdfdfd-7dba-wafl-4c11-b3b1f822v10"
-version = 10
+uid = "3ccdfdfd-7dba-wafl-4c11-b3b1f822v11"
+version = 11
 copyright = ""
 description = "Patch de DarkLegacyAI (hooks, le mod d'origine n'est pas modifie) : combat M28 rallume, ACU plus prudents et sans suicide, upgrades ACU compatibles ResearchMode, bonus de recherche IA (option de lobby, desactive par defaut), minimum naval des IA alliees (option de lobby), boucliers et stealth mobiles proportionnels a l armee de l IA, don des extracteurs et hydros aux coequipiers humains, convertis dans leur faction (option de lobby). Reglages en tete de hook/mods/DarkLegacyAI/lua/M28Config.lua."
 author = "Wafèlmolt"
