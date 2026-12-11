@@ -34,7 +34,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
-          path: dist/*.zip
+          # GitHub zips artifacts itself: upload the folder, not a zip (no nested zip)
+          path: mod
       - name: Release (tag)
         if: github.ref_type == 'tag'
         env:
