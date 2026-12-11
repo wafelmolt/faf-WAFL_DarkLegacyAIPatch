@@ -77,17 +77,23 @@ do
         local function Decide(st, cls, sDesc, tx, tz, px, pz, bThreat, bEmpty, fMargin)
             local s = st.s
             -- events: leave combat when the threat is gone, leave a task when it is complete
-            if not bThreat and (s == 'ATK' or s == 'KITE' or s == 'RUN') then
+            if not bThreat and (s == 'ATK' or s == 'KITE' or s == 'RUN' or s == 'OC') then
                 s = 'IDLE' st.dIn, st.dIn2, st.tx = nil, nil, nil
             end
-            if bEmpty and (s == 'ECO' or s == 'TRAVEL' or s == 'WORK' or s == 'RUN') then s = 'IDLE' end
+            -- an OC leaves the state once its queue is empty, but not in the second it was issued (the event may predate it)
+            if bEmpty and (s == 'ECO' or s == 'TRAVEL' or s == 'WORK' or s == 'RUN' or (s == 'OC' and st.evT ~= st.ocT)) then s = 'IDLE' end
             if s == 'IDLE' then st.zone = nil end
             st.s = s
 
-            if cls == 'OTHER' or cls == 'OC' then return true end
+            if cls == 'OTHER' then return true end
+            -- OC is a state: kite / approach / zone / eco orders issued by M28 in the same cycle must not replace the shot
+            if cls == 'OC' then
+                if s ~= 'RUN' then st.s = 'OC' st.ocT = st.evT end
+                return true
+            end
             if cls == 'RUN' then st.s = 'RUN' st.zone = nil return true end
             if cls == 'KITE' then
-                if s == 'RUN' then return false end
+                if s == 'RUN' or s == 'OC' then return false end
                 -- distance to the last attack target, squared (no sqrt on the hot path)
                 local d2 = st.tx and ((px - st.tx) * (px - st.tx) + (pz - st.tz) * (pz - st.tz))
                 -- from ATK: only once as close to the last target as when we last kited
@@ -97,7 +103,7 @@ do
                 return true
             end
             if cls == 'ATK' then
-                if s == 'RUN' then return false end
+                if s == 'RUN' or s == 'OC' then return false end
                 if s == 'KITE' and st.dIn and tx then
                     local fLim = st.dIn + fMargin
                     if (px - tx) * (px - tx) + (pz - tz) * (pz - tz) <= fLim * fLim then return false end
@@ -107,13 +113,13 @@ do
                 return true
             end
             if cls == 'TRAVEL' then
-                if s == 'ECO' or s == 'RUN' then return false end
+                if s == 'ECO' or s == 'RUN' or s == 'OC' then return false end
                 if s == 'TRAVEL' and st.zone and st.zone ~= sDesc then return false end
                 st.s = 'TRAVEL' st.zone = sDesc
                 return true
             end
             if cls == 'ECO' then
-                if s == 'ATK' or s == 'KITE' or s == 'RUN' or s == 'TRAVEL' then return false end
+                if s == 'ATK' or s == 'KITE' or s == 'RUN' or s == 'TRAVEL' or s == 'OC' then return false end
                 st.s = 'ECO'
                 return true
             end
