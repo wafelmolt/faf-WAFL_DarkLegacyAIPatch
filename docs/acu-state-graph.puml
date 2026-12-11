@@ -1,0 +1,52 @@
+@startuml acu-state-graph
+!pragma layout smetana
+title ACU order state graph (Coop Patch, M28Orders hook)
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #F6F8FA
+  BorderColor #444
+}
+skinparam defaultFontName SansSerif
+
+[*] --> TRAVAIL : start (initial build order)
+
+state "TRAVAIL\nBuild · MoveBuild · Enh · Upgrade · Repair" as TRAVAIL
+state "TRAJET\nACMLZ* (zone latched)" as TRAJET
+state "ATTAQUE\nACUAM · ACUAtcM · ACUAtM" as ATTAQUE
+state "RECUL (kiting)\nACUKit" as RECUL
+state "FUITE\nRuna · RunRP · CURun · ACUIgnMRetr" as FUITE
+state "ECO\nReclLZSeg · ACUAsPwr" as ECO
+state "SURCHARGE (transient)\nOC" as OC
+
+TRAVAIL --> TRAJET : work done / zone chosen
+TRAJET --> TRAJET : other zone only if value\nclearly higher than latched zone
+TRAJET --> TRAVAIL : arrived, build task
+TRAJET --> ECO : arrived, no enemy
+ECO --> TRAJET : new zone chosen
+ECO --> TRAVAIL : task available
+
+TRAJET --> ATTAQUE : enemy in zone
+TRAVAIL --> ATTAQUE : enemy in zone
+ATTAQUE --> RECUL : enters enemy range\n(d <= d_in)
+RECUL --> ATTAQUE : d > d_in + margin\nor target dead
+ATTAQUE --> OC : OC target found
+RECUL --> OC : OC target found
+OC --> ATTAQUE : OC done
+OC --> RECUL : OC done
+
+ATTAQUE --> FUITE : unsafe (HP, threat)
+RECUL --> FUITE : unsafe
+TRAJET --> FUITE : unsafe
+TRAVAIL --> FUITE : unsafe
+ECO --> FUITE : unsafe
+FUITE --> TRAJET : zone safe, HP ok
+
+note right of ECO
+  ECO orders are DROPPED
+  in ATTAQUE, RECUL, FUITE, OC
+end note
+note bottom of RECUL
+  No timer: exit by distance hysteresis.
+  Timers only as a stuck-state safety net.
+end note
+@enduml
