@@ -19,7 +19,7 @@ jobs:
         run: tools/check_lua50.sh
 
       - name: ACU order trace hook (Lua 5.0)
-        run: .cache/lua50/lua50 tools/test_order_trace.lua
+        run: .cache/lua50/lua50 tools/test_acu_graph.lua
 
       - name: Archive
         run: |
@@ -34,7 +34,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.NAME }}
-          path: dist/*.zip
+          # GitHub zips artifacts itself: upload the folder, not a zip (no nested zip)
+          path: mod
       - name: Release (tag)
         if: github.ref_type == 'tag'
         env:

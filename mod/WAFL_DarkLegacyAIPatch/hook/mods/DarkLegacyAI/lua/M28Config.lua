@@ -28,6 +28,8 @@ DLAIPatchCfg = {
                                   -- passent en tete de la liste d'upgrades de l'ACU
     AcuPushMinUpgrades   = 1,     -- ... et seuil d'upgrades avant de pousser
     AcuOrderTrace        = true,  -- diagnostic: journal of the M28 orders given to ACUs (hook AI/M28Orders.lua)
+    AcuStateGraph        = true,  -- ACU order state graph: drops contradictory M28 orders (hook AI/M28Orders.lua)
+    AcuKiteMargin        = 12,    -- distance hysteresis (game units) between ACU kite and approach
     AcuNoSuicide         = true,  -- v4 : jamais de charge-suicide sur un ACU ennemi
                                   -- (l'explosion tue aussi les ACU allies proches)
 
