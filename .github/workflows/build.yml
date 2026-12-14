@@ -7,6 +7,8 @@ on:
 jobs:
   package:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach the zip to the release on tags
     steps:
       - uses: actions/checkout@v4
       - name: Cache Lua 5.0 (version du moteur FA)
