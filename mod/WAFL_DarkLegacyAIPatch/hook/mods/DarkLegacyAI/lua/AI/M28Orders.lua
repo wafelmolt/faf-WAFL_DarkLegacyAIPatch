@@ -87,8 +87,11 @@ do
 
             if cls == 'OTHER' then return true end
             -- OC is a state: kite / approach / zone / eco orders issued by M28 in the same cycle must not replace the shot
+            -- RUN wins: an OC issued after the flee order in the same cycle clears the queue and cancels the retreat
+            -- (game 28266701: Run + OC every 2 s, 2 ACU dead at full HP-to-0 in ~6 s)
             if cls == 'OC' then
-                if s ~= 'RUN' then st.s = 'OC' st.ocT = st.evT end
+                if s == 'RUN' then return false end
+                st.s = 'OC' st.ocT = st.evT
                 return true
             end
             if cls == 'RUN' then st.s = 'RUN' st.zone = nil return true end

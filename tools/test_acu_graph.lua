@@ -116,7 +116,15 @@ IssueTrackedMove(acu, T, 5, false, 'ACUAM')                  assert(count() == n
 IssueTrackedMove(acu, T, 6, false, 'ACMLZ9')                 assert(count() == n, 'zone move dropped while fleeing')
 threat = false now = now + 1
 IssueTrackedMove(acu, T, 5, false, 'ACUAM')                  assert(last() == 'Move:ACUAM', 'attack allowed once the threat is gone')
-IssueTrackedOvercharge(acu, {}, false, 'OC')                 assert(last() == 'OC:OC', 'overcharge always passes')
+IssueTrackedOvercharge(acu, {}, false, 'OC')                 assert(last() == 'OC:OC', 'overcharge passes outside a flee')
+
+-- 4b. RUN beats OC: an OC issued after the flee order in the same cycle must not cancel the retreat
+reset()
+IssueTrackedMove(acu, T, 5, false, 'Runa')                   assert(last() == 'Move:Runa')
+n = count()
+IssueTrackedOvercharge(acu, {}, false, 'OC')                 assert(count() == n, 'overcharge dropped while fleeing')
+threat = false now = now + 1
+IssueTrackedOvercharge(acu, {}, false, 'OC')                 assert(last() == 'OC:OC', 'overcharge allowed once the threat is gone')
 
 -- 5. non-ACU units are untouched and carry no state
 reset()
@@ -128,4 +136,4 @@ reset() threat = false
 IssueTrackedMove(acu, T, 6, false, 'ACMLZ1') IssueTrackedMove(acu, T, 6, false, 'ACMLZ2')
 local log = acu.WAFL_OrderLog
 assert(log[2] and string.find(log[2].tag, 'DROP:Move:ACMLZ2@', 1, true), 'drop logged')
-print('ok: 6 scenarios')
+print('ok: 7 scenarios')

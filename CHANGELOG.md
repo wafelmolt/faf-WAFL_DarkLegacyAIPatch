@@ -3,6 +3,7 @@
 # Changelog
 
 ## v11 (not frozen)
+- ACU state graph: RUN now beats OC. An OC issued after a flee order in the same M28 cycle used to pass and clear the queue, cancelling the retreat (game 28266701, audit_trace: `Move:Runa` + `OC` every 2 s, ACU at 100 % HP in contact with ~50 enemies, dead 6 s after HP started dropping; same pattern on the second ACU). The OC is dropped while the state is RUN; it passes again once the threat is gone. Not tested in game.
 - ACU state graph: OC is now a state. While an OC is pending, kite/approach/zone/reclaim orders from the same M28 cycle are dropped (game 28250491: ACUKit and OC alternated every 2 s). Released when the queue is empty or the threat is gone; RUN still wins. Not tested in game.
 - CI: the build artifact holds the mod folder, no longer a zip inside GitHub's zip (the release zip is unchanged).
 - ACU state graph (`AcuStateGraph`, `AcuKiteMargin` in M28Config.lua, on): ACU orders issued through `IssueTracked*` are filtered by an event-driven state machine (WORK, TRAVEL, ATTACK, KITE, RUN, ECO, OC), no timers. Drops kite/approach alternation at the range boundary, zone thrash (zone latch until arrival/empty queue) and reclaim-vs-travel conflicts; RUN and OC always pass. Diagram: docs/acu-state-graph.puml. Non-ACU units: one table read. Bench (Lua 5.0, ns/call): non-ACU 1100 -> ~80, ACU graph ~600-700 (tools/test_acu_graph.lua <hook> bench). Thresholds are starting values; not tested in game.
