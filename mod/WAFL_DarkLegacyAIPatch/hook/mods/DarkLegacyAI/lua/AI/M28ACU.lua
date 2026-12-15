@@ -81,8 +81,107 @@ do
         end
 
         ------------------------------------------------------------------
+        -- 2b) v13 : fuite par temps avant mort estime
+        --     (parties 28265575 / 28266701 / 28271025 : 4 ACU sur 4 morts sans ordre de fuite, les PV
+        --      restent pleins pendant que le bouclier fond, puis 100 % -> 0 en 10 a 25 s)
+        ------------------------------------------------------------------
+        -- Logique pure, sans acces moteur (testee hors jeu, tools/test_acu_ttd.lua).
+        --   st      etat par ACU { e = PV+bouclier au dernier releve, t = heure, d = degats subis par s (lisse), run = fuite engagee }
+        --   e       PV + bouclier actuels         dps     DPS de l'ACU
+        --   enemyHp PV cumules des assaillants armes a portee    allies  part de la zone tenue par les allies (>= 0)
+        --   dist    distance a la zone sure       speed   vitesse de l'ACU
+        --   margin  marge sur le temps de fuite   safe    distance consideree comme sure
+        -- Renvoie un texte (raison) ou nil. Pas de seuil en % de PV : le critere est ttd (e / d) contre le temps
+        -- de fuite, donc proportionnel aux PV et boucliers max (via e), au DPS subi (via d) et au DPS de l'ACU.
+        function WAFLAcuTtdFlee(st, now, e, dps, enemyHp, allies, dist, speed, margin, safe)
+            local dt = now - (st.t or now)
+            if dt > 10 then
+                -- releve trop ancien (l'ACU n'etait pas evalue : en base, etc.) : on repart de zero, sans estimation
+                st.e, st.t, st.d, st.run = e, now, 0, nil
+            elseif dt > 0 then
+                local lost = math.max(0, (st.e or e) - e) / dt
+                -- lissage exponentiel du degat subi (estimateur, pas un delai)
+                st.d = (st.d == nil) and lost or (0.5 * st.d + 0.5 * lost)
+                st.e = e
+                st.t = now
+            elseif st.e == nil then
+                st.e = e st.t = now st.d = 0
+            end
+            -- arrivee en zone sure : la fuite est terminee
+            if dist <= safe then st.run = nil return nil end
+            -- fuite engagee : on la tient jusqu'a l'arrivee (evite le va-et-vient quand les degats cessent)
+            if st.run then return st.run end
+            local d = st.d or 0
+            if d <= 0 or speed <= 0 then return nil end
+            local ttd = e / d
+            local esc = (dist - safe) / speed
+            if ttd >= esc * margin then return nil end
+            -- riposte : l'ACU, aide des allies de la zone, detruit-il les assaillants avant de mourir ?
+            if dps > 0 and enemyHp > 0 then
+                local kill = enemyHp / (dps * (1 + allies))
+                if kill * margin <= ttd then return nil end
+            end
+            st.run = 'temps avant mort ' .. math.floor(ttd) .. ' s < fuite ' .. math.floor(esc) .. ' s'
+            return st.run
+        end
+
+        ------------------------------------------------------------------
         -- 3) raisons de fuite supplementaires
         ------------------------------------------------------------------
+        -- Entrees moteur pour WAFLAcuTtdFlee (pcall : en cas d'erreur, pas de fuite supplementaire)
+        local function TtdInputs(tLZTeamData, oACU, iEnemy, iAlly)
+            local tBase = tLZTeamData[DP_Map.reftClosestFriendlyBase]
+            if not tBase then return nil end
+            local tPos = oACU:GetPosition()
+            local iDist = math.sqrt((tPos[1] - tBase[1]) * (tPos[1] - tBase[1]) + (tPos[3] - tBase[3]) * (tPos[3] - tBase[3]))
+            local iE = DP_UnitInfo.GetUnitCurHealthAndShield(oACU)
+            -- DPS : armes directes et indirectes de l'ACU, hors AA, OC et mort (meme formule que l'audit LLM Commander)
+            local iDps = 0
+            for iW = 1, oACU:GetWeaponCount() do
+                local tWB = oACU:GetWeapon(iW):GetBlueprint()
+                if tWB and (tWB.Damage or 0) > 0 and not tWB.ManualFire and not tWB.NukeWeapon
+                    and tWB.WeaponCategory ~= 'Death' and tWB.WeaponCategory ~= 'Anti Air' and tWB.Label ~= 'OverCharge'
+                    and tWB.Label ~= 'DeathWeapon' and tWB.Label ~= 'DeathImpact' then
+                    iDps = iDps + tWB.Damage * (tWB.MuzzleSalvoSize or 1) * (tWB.RateOfFire or 1)
+                end
+            end
+            -- PV des assaillants armes dans la zone, a portee de l'ACU x 1,5 (au plus 60 unites)
+            local iRange = (oACU[DP_UnitInfo.refiDFRange] or 30) * 1.5
+            local iHp, iSeen = 0, 0
+            for _, oEn in (tLZTeamData[DP_Map.subrefTEnemyUnits] or {}) do
+                if iSeen >= 60 then break end
+                if not oEn.Dead and (oEn[DP_UnitInfo.refiDFRange] or 0) > 0 then
+                    local tE = oEn:GetPosition()
+                    if math.abs(tE[1] - tPos[1]) <= iRange and math.abs(tE[3] - tPos[3]) <= iRange then
+                        iHp = iHp + DP_UnitInfo.GetUnitCurHealthAndShield(oEn)
+                        iSeen = iSeen + 1
+                    end
+                end
+            end
+            local iAllies = math.min(3, iAlly / math.max(iEnemy, 1))
+            local iSpeed = (oACU:GetBlueprint().Physics or {}).MaxSpeed or 0
+            return iE, iDps, iHp, iAllies, iDist, iSpeed
+        end
+
+        function DP_TtdReason(tLZTeamData, oACU, iEnemy, iAlly)
+            local bOk, iE, iDps, iHp, iAllies, iDist, iSpeed = pcall(TtdInputs, tLZTeamData, oACU, iEnemy, iAlly)
+            if not bOk then
+                -- l'erreur est visible une fois par ACU : une fuite qui ne se declenche jamais en silence serait invisible
+                if not oACU.WAFL_TtdErrLogged then
+                    oACU.WAFL_TtdErrLogged = true
+                    LOG(PREFIX .. 'AcuTimeToDeath : erreur ' .. tostring(iE))
+                end
+                return nil
+            end
+            if not iE then return nil end
+            local tSt = oACU.WAFL_TtdState
+            if not tSt then tSt = {} oACU.WAFL_TtdState = tSt end
+            local sWhy = WAFLAcuTtdFlee(tSt, GetGameTimeSeconds(), iE, iDps, iHp, iAllies, iDist, iSpeed,
+                DP_Cfg.AcuEscapeMargin or 1.5, DP_Cfg.AcuSafeDistance or 30)
+            oACU.WAFL_TtdLast = sWhy  -- relu par la trace de LLM Commander
+            return sWhy
+        end
+
         local function ExtraReasonToRun(tLZTeamData, oACU)
             if not tLZTeamData or not oACU or oACU.Dead then return nil end
             -- en base : les defenses et la logique M28 de base s'en chargent
@@ -93,6 +192,14 @@ do
 
             local iEnemy = tLZTeamData[DP_Map.subrefTThreatEnemyCombatTotal] or 0
             local iAlly = tLZTeamData[DP_Map.subrefLZTThreatAllyCombatTotal] or 0
+
+            -- v13 : temps avant mort estime contre temps de fuite (indifferent aux ennemis dans la zone : les
+            -- degats peuvent venir de plus loin, 28271025)
+            if DP_Cfg.AcuTimeToDeath then
+                local sWhy = DP_TtdReason(tLZTeamData, oACU, iEnemy, iAlly)
+                if sWhy then return sWhy end
+            end
+
             local bEnemiesNear = iEnemy > 0 or tLZTeamData[DP_Map.subrefbEnemiesInThisOrAdjacentLZ]
             if not bEnemiesNear then return nil end
 

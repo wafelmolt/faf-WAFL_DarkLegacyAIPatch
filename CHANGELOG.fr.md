@@ -1,6 +1,9 @@
 # Changelog
 
-## v12 (non figée)
+## v13 (non figée)
+- Fuite de l'ACU par temps avant mort estimé (`AcuTimeToDeath`, `AcuEscapeMargin` 1,5, `AcuSafeDistance` 30 dans M28Config.lua, actif). Raison de fuite supplémentaire dans `DoesACUWantToRun` : l'ACU fuit quand son temps avant mort estimé (PV + bouclier divisés par les dégâts réellement subis par seconde, lissés) est inférieur au temps pour atteindre une zone sûre (base alliée la plus proche, à sa vitesse réelle) multiplié par la marge. Pas un pourcentage de PV : le critère est proportionnel aux PV et boucliers max et aux dégâts subis. Riposte : pas de fuite si l'ACU, aidé des alliés de la zone (jusqu'à x4), détruit les assaillants armés à portée avant de mourir (leurs PV sur son DPS, même formule de DPS que l'audit LLM Commander). La fuite est tenue jusqu'à l'arrivée en zone sûre. Pas besoin d'ennemis dans la zone (les dégâts peuvent venir de plus loin). Parties 28265575, 28266701, 28271025 : 4 ACU sur 4 morts sans ordre de fuite, barre de PV pleine pendant que le bouclier fondait, puis 100 % à 0 en 10 à 25 s. Tests hors jeu : `tools/test_acu_ttd.lua`. Limites : la zone sûre est la base alliée la plus proche (pas un bouclier ni une zone bien tenue) ; les renforts qui arrivent de hors zone ne sont pas comptés. Non testé en jeu.
+
+## v12
 - Graphe d'états ACU : la fuite (RUN) l'emporte désormais sur l'OC. Un OC émis après l'ordre de fuite dans le même cycle M28 passait et vidait la file, annulant le repli (partie 28266701, audit_trace : `Move:Runa` + `OC` toutes les 2 s, ACU à 100 % PV au contact d'une cinquantaine d'ennemis, mort 6 s après le début de la perte de PV ; même schéma pour le second ACU). L'OC est ignoré tant que l'état est RUN ; il repasse dès que la menace a disparu. Non testé en jeu.
 
 ## v11

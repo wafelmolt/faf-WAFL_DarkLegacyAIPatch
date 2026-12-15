@@ -2,7 +2,10 @@
 
 # Changelog
 
-## v12 (not frozen)
+## v13 (not frozen)
+- ACU time-to-death flee (`AcuTimeToDeath`, `AcuEscapeMargin` 1.5, `AcuSafeDistance` 30 in M28Config.lua, on). An extra reason to run in `DoesACUWantToRun`: the ACU flees when its estimated time to death (health + shield divided by the damage rate it actually takes, smoothed) is shorter than the time to reach a safe zone (closest friendly base, at its real speed) times the margin. Not a percentage of health: it scales with max health and shield and with the damage taken. Counter-attack: no flee if the ACU, helped by the allies of the zone (up to x4), can destroy the armed attackers in range before it dies (their health over its DPS, same DPS formula as the LLM Commander audit). The flee is latched until the ACU reaches the safe zone. It does not need enemies in the zone (damage can come from further away). Games 28265575, 28266701, 28271025: 4 ACU out of 4 died with no flee order, health bar full while the shield melted, then 100 % to 0 in 10-25 s. Off-game tests: `tools/test_acu_ttd.lua`. Limits: the safe zone is the closest friendly base (not a shield or a well-held zone); reinforcements arriving from outside the zone are not counted. Not tested in game.
+
+## v12
 - ACU state graph: RUN now beats OC. An OC issued after a flee order in the same M28 cycle used to pass and clear the queue, cancelling the retreat (game 28266701, audit_trace: `Move:Runa` + `OC` every 2 s, ACU at 100 % HP in contact with ~50 enemies, dead 6 s after HP started dropping; same pattern on the second ACU). The OC is dropped while the state is RUN; it passes again once the threat is gone. Not tested in game.
 
 ## v11
