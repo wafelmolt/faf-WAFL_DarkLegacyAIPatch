@@ -133,7 +133,7 @@ do
         -- Entrees moteur pour WAFLAcuTtdFlee (pcall : en cas d'erreur, pas de fuite supplementaire)
         local function TtdInputs(tLZTeamData, oACU, iEnemy, iAlly)
             local tBase = tLZTeamData[DP_Map.reftClosestFriendlyBase]
-            if not tBase then return nil end
+            if not tBase then oACU.WAFL_TtdInfo = 'sans base' return nil end
             local tPos = oACU:GetPosition()
             local iDist = math.sqrt((tPos[1] - tBase[1]) * (tPos[1] - tBase[1]) + (tPos[3] - tBase[3]) * (tPos[3] - tBase[3]))
             local iE = DP_UnitInfo.GetUnitCurHealthAndShield(oACU)
@@ -169,6 +169,7 @@ do
             local bOk, iE, iDps, iHp, iAllies, iDist, iSpeed = pcall(TtdInputs, tLZTeamData, oACU, iEnemy, iAlly)
             if not bOk then
                 -- l'erreur est visible une fois par ACU : une fuite qui ne se declenche jamais en silence serait invisible
+                oACU.WAFL_TtdInfo = 'erreur'
                 if not oACU.WAFL_TtdErrLogged then
                     oACU.WAFL_TtdErrLogged = true
                     LOG(PREFIX .. 'AcuTimeToDeath : erreur ' .. tostring(iE))
