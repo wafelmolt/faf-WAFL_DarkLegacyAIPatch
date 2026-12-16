@@ -158,6 +158,15 @@ do
             end
         end
 
+        -- True when a move from (px, pz) to (tx, tz) takes the ACU farther from a valid refuge than it already is
+        -- and ends more than `leash` away from it. Pure function (tools/test_acu_refuge.lua).
+        function WAFLAcuLeashDrop(tRef, iNow, px, pz, tx, tz, leash)
+            if not (tRef and tRef[4] and iNow < tRef[4]) then return false end
+            local dNow = math.sqrt((px - tRef[1]) * (px - tRef[1]) + (pz - tRef[2]) * (pz - tRef[2]))
+            local dTgt = math.sqrt((tx - tRef[1]) * (tx - tRef[1]) + (tz - tRef[2]) * (tz - tRef[2]))
+            return dTgt > dNow and dTgt > leash
+        end
+
         -- graph decision + trace for one ACU order; pcall'd by Gate (an error must never block an order)
         local function Run(oUnit, sKind, sDesc, pos, t, sSrc)
             local bAllow = true
@@ -175,6 +184,18 @@ do
                     if pos then tx, tz = pos[1], pos[3] end
                 end
                 bAllow = Decide(st, cls, sDesc, tx, tz, px, pz, st.evThreat, st.evEmpty, DP_Cfg.AcuKiteMargin or 12)
+                -- leash: while LLM Commander holds a refuge for this ACU (it is besieged), the only reasons to move
+                -- away are attack, kite, flee and OC; navigation, work and eco moves that take it farther from the
+                -- refuge are dropped (no roaming while it is in danger)
+                if bAllow and pos and (cls == 'TRAVEL' or cls == 'WORK' or cls == 'ECO') and DP_Cfg.AcuRefuge then
+                    local tRef = oUnit:GetAIBrain().WAFL_Refuge
+                    if tRef then
+                        local p = oUnit:GetPosition()
+                        if WAFLAcuLeashDrop(tRef, GetGameTimeSeconds(), p[1], p[3], pos[1], pos[3], DP_Cfg.AcuLeash or 60) then
+                            bAllow = false
+                        end
+                    end
+                end
             end
             if DP_Cfg.AcuOrderTrace then
                 local sWhere = (t and (string.gsub(sSrc, '^.*[/\\]', '') .. ':' .. tostring(t.currentline or 0))) or '?'
@@ -219,7 +240,22 @@ do
         local fUpg, fEnh = IssueTrackedUpgrade, IssueTrackedEnhancement
 
         -- position orders pass b (target position) so the kite/approach hysteresis can measure it
-        if fMove then function IssueTrackedMove(a, b, c, d, e, f) if tIsAcu[a and a.UnitId] ~= false and not Gate(a, 'Move', e, b) then return end return fMove(a, b, c, d, e, f) end end
+        -- LLM Commander refuge (brain.WAFL_Refuge = { x, z, safety, untilS }, posed by the bridge): a flee order
+        -- (description starting with 'Run') of an ACU goes there instead of M28's closest friendly base.
+        -- Pure function (tested off game, tools/test_acu_refuge.lua). Absent or expired: M28 unchanged.
+        function WAFLAcuRefuge(tRef, iNow, sDesc)
+            if tRef and tRef[4] and iNow < tRef[4] and string.sub(sDesc or '', 1, 3) == 'Run' then return tRef[1], tRef[2] end
+        end
+        local function RefugeTarget(a, e, b)
+            if not DP_Cfg.AcuRefuge or tIsAcu[a and a.UnitId] ~= true then return b end
+            local bOk, x, z = pcall(function()
+                local oBrain = a:GetAIBrain()
+                return WAFLAcuRefuge(oBrain and oBrain.WAFL_Refuge, GetGameTimeSeconds(), e)
+            end)
+            if bOk and x then return { x, GetTerrainHeight(x, z), z } end
+            return b
+        end
+        if fMove then function IssueTrackedMove(a, b, c, d, e, f) if tIsAcu[a and a.UnitId] ~= false then b = RefugeTarget(a, e, b) if not Gate(a, 'Move', e, b) then return end end return fMove(a, b, c, d, e, f) end end
         if fAgg then function IssueTrackedAggressiveMove(a, b, c, d, e, f) if tIsAcu[a and a.UnitId] ~= false and not Gate(a, 'AggMove', e, b) then return end return fAgg(a, b, c, d, e, f) end end
         if fAtkMove then function IssueTrackedAttackMove(a, b, c, d, e, f) if tIsAcu[a and a.UnitId] ~= false and not Gate(a, 'AtkMove', e, b) then return end return fAtkMove(a, b, c, d, e, f) end end
         if fAtk then function IssueTrackedAttack(a, b, c, d, e) if tIsAcu[a and a.UnitId] ~= false and not Gate(a, 'Attack', d) then return end return fAtk(a, b, c, d, e) end end
