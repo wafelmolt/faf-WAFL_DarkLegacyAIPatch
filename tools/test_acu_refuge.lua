@@ -24,4 +24,13 @@ assert(f(ref, 100, nil) == nil, 'no description: unchanged')
 assert(f(ref, 300, 'Runa') == nil, 'expired refuge: M28 closest base')
 assert(f(nil, 100, 'Runa') == nil, 'no refuge: unchanged')
 assert(f({ 600, 100, 2.5 }, 100, 'Runa') == nil, 'malformed refuge: unchanged')
+
+-- leash: no move that takes a besieged ACU farther from its refuge (beyond the leash)
+local d = WAFLAcuLeashDrop
+assert(d, 'WAFLAcuLeashDrop not defined by the hook')
+assert(d(ref, 100, 300, 100, 200, 100, 60) == true, 'moving away from the refuge is dropped')
+assert(d(ref, 100, 300, 100, 400, 100, 60) == false, 'moving toward the refuge is allowed')
+assert(d(ref, 100, 580, 100, 560, 100, 60) == false, 'inside the leash it can move freely')
+assert(d(ref, 300, 300, 100, 200, 100, 60) == false, 'expired refuge: no leash')
+assert(d(nil, 100, 300, 100, 200, 100, 60) == false, 'no refuge: no leash')
 print('test_acu_refuge: OK')

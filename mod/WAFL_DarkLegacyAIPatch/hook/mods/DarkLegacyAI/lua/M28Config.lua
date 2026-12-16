@@ -23,6 +23,7 @@ DLAIPatchCfg = {
     AcuLateGameSeconds   = 1200,  -- apres 20 min : l'ACU ne reste pas dans une zone
     AcuLateThreatRatio   = 1.0,   -- ou la menace ennemie depasse celle des allies x ratio
     AcuRefuge            = true,  -- v13 : une fuite d'ACU va au refuge pose par LLM Commander (brain.WAFL_Refuge), base la plus proche sinon
+    AcuLeash             = 60,    -- distance (unites) au-dela de laquelle un ACU qui a un refuge n'a plus le droit de s'en eloigner (hors attaque, fuite, OC)
     AcuTimeToDeath       = true,  -- v13 : fuite quand le temps avant mort estime (PV+bouclier / degats subis par s)
                                   -- est inferieur au temps pour rejoindre une zone sure, sauf si l'ACU peut tuer
                                   -- ses assaillants avant (DPS de l'ACU + allies de la zone)

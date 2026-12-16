@@ -158,6 +158,15 @@ do
             end
         end
 
+        -- True when a move from (px, pz) to (tx, tz) takes the ACU farther from a valid refuge than it already is
+        -- and ends more than `leash` away from it. Pure function (tools/test_acu_refuge.lua).
+        function WAFLAcuLeashDrop(tRef, iNow, px, pz, tx, tz, leash)
+            if not (tRef and tRef[4] and iNow < tRef[4]) then return false end
+            local dNow = math.sqrt((px - tRef[1]) * (px - tRef[1]) + (pz - tRef[2]) * (pz - tRef[2]))
+            local dTgt = math.sqrt((tx - tRef[1]) * (tx - tRef[1]) + (tz - tRef[2]) * (tz - tRef[2]))
+            return dTgt > dNow and dTgt > leash
+        end
+
         -- graph decision + trace for one ACU order; pcall'd by Gate (an error must never block an order)
         local function Run(oUnit, sKind, sDesc, pos, t, sSrc)
             local bAllow = true
@@ -175,6 +184,18 @@ do
                     if pos then tx, tz = pos[1], pos[3] end
                 end
                 bAllow = Decide(st, cls, sDesc, tx, tz, px, pz, st.evThreat, st.evEmpty, DP_Cfg.AcuKiteMargin or 12)
+                -- leash: while LLM Commander holds a refuge for this ACU (it is besieged), the only reasons to move
+                -- away are attack, kite, flee and OC; navigation, work and eco moves that take it farther from the
+                -- refuge are dropped (no roaming while it is in danger)
+                if bAllow and pos and (cls == 'TRAVEL' or cls == 'WORK' or cls == 'ECO') and DP_Cfg.AcuRefuge then
+                    local tRef = oUnit:GetAIBrain().WAFL_Refuge
+                    if tRef then
+                        local p = oUnit:GetPosition()
+                        if WAFLAcuLeashDrop(tRef, GetGameTimeSeconds(), p[1], p[3], pos[1], pos[3], DP_Cfg.AcuLeash or 60) then
+                            bAllow = false
+                        end
+                    end
+                end
             end
             if DP_Cfg.AcuOrderTrace then
                 local sWhere = (t and (string.gsub(sSrc, '^.*[/\\]', '') .. ':' .. tostring(t.currentline or 0))) or '?'
