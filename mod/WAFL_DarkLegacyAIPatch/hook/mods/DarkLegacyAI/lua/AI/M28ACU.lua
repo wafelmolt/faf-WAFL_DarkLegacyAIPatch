@@ -108,20 +108,22 @@ do
                 st.e = e st.t = now st.d = 0
             end
             -- arrivee en zone sure : la fuite est terminee
-            if dist <= safe then st.run = nil return nil end
+            if dist <= safe then st.run, st.ttd, st.esc, st.dist = nil, nil, nil, dist return nil end
             -- fuite engagee : on la tient jusqu'a l'arrivee (evite le va-et-vient quand les degats cessent)
             if st.run then return st.run end
             local d = st.d or 0
-            if d <= 0 or speed <= 0 then return nil end
+            st.dist = dist
+            if d <= 0 or speed <= 0 then st.ttd, st.esc = nil, nil return nil end
             local ttd = e / d
             local esc = (dist - safe) / speed
+            st.ttd, st.esc = ttd, esc
             if ttd >= esc * margin then return nil end
             -- riposte : l'ACU, aide des allies de la zone, detruit-il les assaillants avant de mourir ?
             if dps > 0 and enemyHp > 0 then
                 local kill = enemyHp / (dps * (1 + allies))
                 if kill * margin <= ttd then return nil end
             end
-            st.run = 'temps avant mort ' .. math.floor(ttd) .. ' s < fuite ' .. math.floor(esc) .. ' s'
+            st.run = 'temps avant mort ' .. math.floor(ttd) .. ' s < fuite ' .. math.floor(esc) .. ' s x ' .. margin
             return st.run
         end
 
@@ -179,13 +181,18 @@ do
             local sWhy = WAFLAcuTtdFlee(tSt, GetGameTimeSeconds(), iE, iDps, iHp, iAllies, iDist, iSpeed,
                 DP_Cfg.AcuEscapeMargin or 1.5, DP_Cfg.AcuSafeDistance or 30)
             oACU.WAFL_TtdLast = sWhy  -- relu par la trace de LLM Commander
+            -- derniere estimation (lue par la trace de LLM Commander) : PV+bouclier, degats/s, temps avant mort,
+            -- temps de fuite, distance a la zone sure, riposte (PV assaillants, DPS de l'ACU)
+            oACU.WAFL_TtdInfo = 'E=' .. math.floor(iE) .. ' d=' .. math.floor(tSt.d or 0)
+                .. ' ttd=' .. (tSt.ttd and math.floor(tSt.ttd) or '-') .. ' esc=' .. (tSt.esc and math.floor(tSt.esc) or '-')
+                .. ' dist=' .. math.floor(tSt.dist or iDist) .. ' foeHp=' .. math.floor(iHp) .. ' dps=' .. math.floor(iDps)
             return sWhy
         end
 
         local function ExtraReasonToRun(tLZTeamData, oACU)
             if not tLZTeamData or not oACU or oACU.Dead then return nil end
             -- en base : les defenses et la logique M28 de base s'en chargent
-            if tLZTeamData[DP_Map.subrefLZbCoreBase] then return nil end
+            if tLZTeamData[DP_Map.subrefLZbCoreBase] then oACU.WAFL_TtdInfo = 'base' return nil end
             -- tentative d'assassinat en cours : on laisse M28 decider
             -- (sauf si les suicides sont interdits)
             if oACU[refbACUSnipeModeActive] and not DP_Cfg.AcuNoSuicide then return nil end
