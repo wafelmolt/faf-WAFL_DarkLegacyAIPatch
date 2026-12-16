@@ -133,6 +133,9 @@ do
         -- Entrees moteur pour WAFLAcuTtdFlee (pcall : en cas d'erreur, pas de fuite supplementaire)
         local function TtdInputs(tLZTeamData, oACU, iEnemy, iAlly)
             local tBase = tLZTeamData[DP_Map.reftClosestFriendlyBase]
+            -- refuge pose par LLM Commander (valide, non expire) : zone sure a la place de la base la plus proche
+            local tRef = DP_Cfg.AcuRefuge and oACU:GetAIBrain().WAFL_Refuge
+            if tRef and tRef[4] and GetGameTimeSeconds() < tRef[4] then tBase = { tRef[1], 0, tRef[2] } end
             if not tBase then oACU.WAFL_TtdInfo = 'sans base' return nil end
             local tPos = oACU:GetPosition()
             local iDist = math.sqrt((tPos[1] - tBase[1]) * (tPos[1] - tBase[1]) + (tPos[3] - tBase[3]) * (tPos[3] - tBase[3]))
